@@ -10,4 +10,6 @@ wheels/
 .venv
 
 #data
-data/raw/
+data/raw/*
+data/processed/*
+
