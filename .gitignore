@@ -12,4 +12,4 @@ wheels/
 #data
 data/raw/*
 data/processed/*
-
+.DS_Store

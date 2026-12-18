@@ -92,7 +92,7 @@ ml-project/
 │   ├── 03_association_rules.ipynb
 │   ├── 04_recommendation_system.ipynb
 │   └── 05_evaluation.ipynb
-├── src/instacart_recommender/
+├── src/ml_project/
 │   ├── data_loader.py
 │   ├── preprocessing.py
 │   ├── association.py
@@ -101,7 +101,7 @@ ml-project/
 │   └── evaluation.py
 ├── reports/                   # result tables
 ├── basket_demo.py             # interactive basket demo
-└── tests/
+└── pyproject.toml / uv.lock   # dependencies (managed with uv)
 ```
 
 ## Getting Started
@@ -110,9 +110,29 @@ ml-project/
 2. Create an environment and install dependencies:
    ```bash
    uv sync
-   uv add pandas numpy scipy lightgbm implicit pyarrow jupyter
    ```
 3. Run the notebooks in order: `02` → `03` → `04` → `05`. (`01` is optional EDA.)
+
+### Reproducing the results
+
+| Notebook | Reads | Writes |
+|---|---|---|
+| `02_data_preprocessing` | raw CSVs | `transactions.csv`, `user_history.csv`, `user_history_validation.csv`, `validation_cutoffs.csv`, `products.csv` |
+| `03_association_rules` | `transactions.csv`, `products.csv`, `validation_cutoffs.csv` | `rules_products_val.csv`, `rules_aisles_val.csv`, `rules_departments_val.csv` |
+| `04_recommendation_system` | processed files + validation rules | `reports/baseline_results.csv`, `new_item_results.csv`, `ranker_results.csv`, `ranker_new_item_results.csv` |
+| `05_evaluation` | all prior orders, raw `train` orders | `rules_products_final.csv`, `als_items.npz`, `reports/final_*.csv` |
+
+Memory notes: `05_evaluation` has a `FINAL_FRAC` setting (default 0.4 of the train users) that controls how many users the ranker uses. Lower it (for example 0.25) if you run out of memory. ALS and the rules always use all users. Set `RUN_BASKET_CUTOFF = False` to skip the basket-size experiment.
+
+## Data Dictionary (`data/processed/`)
+
+- **`transactions.csv`**: one row per order. `order_id`, `user_id`, `eval_set` (`prior` or `train`), `order_number`, `order_dow`, `order_hour_of_day`, `days_since_prior_order`, `basket_size`, `product_ids` (space-separated product IDs in cart order).
+- **`user_history.csv`**: one row per user and product, built from all prior orders. `purchase_count`, `reorder_count`, `first_purchase_order_number`, `last_purchase_order_number`, `reference_order_number` (the order being predicted), `orders_since_last_purchase` (1 = bought in the order right before the target).
+- **`user_history_validation.csv`**: same columns, but only orders before each user's validation target.
+- **`validation_cutoffs.csv`**: one row per validation user. `validation_order_id`, `user_id`, `validation_order_number`.
+- **`products.csv`**: `product_id`, `product_name`, `aisle_id`, `aisle`, `department_id`, `department`.
+- **`rules_*.csv`**: association rules. `antecedent_id`, `consequent_id`, `pair_count`, `support`, `confidence`, `lift`.
+- **`als_items.npz`**: ALS item factors and their product IDs (used by the demo).
 
 ## Basket Demo
 
